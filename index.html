@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RxFiles Clinical Reference Library</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f3ee;
+    --surface: #ffffff;
+    --border: #e2ddd6;
+    --text: #1a1814;
+    --text-muted: #7a7570;
+    --accent: #2d5a4f;
+    --cardiology:  #c0392b;
+    --dermatology: #e67e22;
+    --ent:         #8e44ad;
+    --elderly:     #16a085;
+    --endocrine:   #2980b9;
+    --gi:          #27ae60;
+    --gu:          #d35400;
+    --infectious:  #b03a2e;
+    --men:         #2471a3;
+    --misc:        #616a6b;
+    --neurology:   #6c3483;
+    --pain:        #922b21;
+    --psychiatry:  #1a5276;
+    --respiratory: #117a65;
+    --substance:   #784212;
+    --women:       #a93226;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
+
+  /* ── Header ── */
+  header {
+    background:var(--accent); padding:22px 40px;
+    display:flex; align-items:center; justify-content:space-between;
+    position:sticky; top:0; z-index:100;
+    box-shadow:0 2px 12px rgba(0,0,0,0.15);
+  }
+  .header-left h1 { font-family:'DM Serif Display',serif; font-size:1.55rem; color:#fff; letter-spacing:-0.02em; }
+  .header-left p  { color:rgba(255,255,255,0.58); font-size:0.77rem; margin-top:2px; font-weight:300; }
+  .header-right { display:flex; align-items:center; gap:12px; }
+
+  .search-bar { position:relative; width:230px; }
+  .search-bar input {
+    width:100%; padding:9px 16px 9px 38px;
+    border-radius:7px; border:none;
+    background:rgba(255,255,255,0.14); color:#fff;
+    font-family:'DM Sans',sans-serif; font-size:0.84rem; outline:none;
+    transition:background 0.2s;
+  }
+  .search-bar input::placeholder { color:rgba(255,255,255,0.48); }
+  .search-bar input:focus { background:rgba(255,255,255,0.24); }
+  .search-icon { position:absolute; left:11px; top:50%; transform:translateY(-50%); opacity:0.55; pointer-events:none; }
+
+  /* Edit mode toggle */
+  .edit-toggle {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:8px 14px; border-radius:7px; border:1px solid rgba(255,255,255,0.35);
+    background:rgba(255,255,255,0.12); color:#fff;
+    font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:600;
+    cursor:pointer; transition:background 0.17s; white-space:nowrap;
+    letter-spacing:0.02em;
+  }
+  .edit-toggle:hover { background:rgba(255,255,255,0.25); }
+  .edit-toggle.active { background:#fff; color:var(--accent); }
+
+  /* Root files bar */
+  .root-files {
+    background:#234f45; padding:9px 40px;
+    display:flex; gap:9px; flex-wrap:wrap;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .root-chip {
+    display:inline-flex; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.11); border:1px solid rgba(255,255,255,0.2);
+    border-radius:6px; padding:5px 12px;
+    color:#fff; font-size:0.77rem; font-weight:500;
+    text-decoration:none; transition:background 0.17s; position:relative;
+  }
+  .root-chip:hover { background:rgba(255,255,255,0.24); }
+
+  /* Edit mode banner */
+  .edit-banner {
+    display:none;
+    background:#fff8e1; border-bottom:2px solid #f9a825;
+    padding:10px 40px; font-size:0.8rem; color:#5d4037;
+    align-items:center; gap:10px;
+  }
+  .edit-banner.visible { display:flex; }
+  .edit-banner strong { font-weight:600; }
+  .save-all-btn {
+    margin-left:auto; padding:6px 16px; border-radius:6px;
+    background:#2d5a4f; color:#fff; border:none;
+    font-family:'DM Sans',sans-serif; font-size:0.78rem; font-weight:600;
+    cursor:pointer; transition:background 0.15s;
+  }
+  .save-all-btn:hover { background:#1e3f37; }
+  .saved-msg { color:#2d5a4f; font-weight:600; display:none; }
+
+  /* Main */
+  main { max-width:1280px; margin:0 auto; padding:26px 40px 60px; }
+
+  /* Section */
+  .section {
+    margin-bottom:12px; border-radius:9px; overflow:hidden;
+    border:1px solid var(--border); background:var(--surface);
+    box-shadow:0 1px 3px rgba(0,0,0,0.04);
+  }
+  .section-header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:13px 18px; cursor:pointer; user-select:none;
+    border-left:4px solid var(--section-color, var(--accent));
+    transition:background 0.14s;
+  }
+  .section-header:hover { background:#faf9f7; }
+  .section-title { display:flex; align-items:center; gap:9px; }
+  .section-title h2 { font-family:'DM Serif Display',serif; font-size:0.98rem; color:var(--text); }
+  .count-badge {
+    background:var(--section-color, var(--accent)); color:#fff;
+    font-size:0.67rem; font-weight:600; padding:2px 7px;
+    border-radius:20px; opacity:0.78;
+  }
+  .chevron { transition:transform 0.22s; color:var(--text-muted); flex-shrink:0; }
+  .section.open .chevron { transform:rotate(180deg); }
+  .section-body { display:none; padding:14px 18px 18px; border-top:1px solid var(--border); }
+  .section.open .section-body { display:block; }
+
+  .sub-label {
+    font-size:0.67rem; font-weight:700; letter-spacing:0.08em;
+    text-transform:uppercase; color:var(--text-muted);
+    margin:16px 0 8px; padding-bottom:5px;
+    border-bottom:1px solid var(--border);
+  }
+  .sub-label:first-child { margin-top:0; }
+
+  /* Button grid */
+  .btn-grid { display:flex; flex-wrap:wrap; gap:7px; }
+
+  /* Each PDF item: button + edit row */
+  .pdf-item { display:inline-flex; flex-direction:column; gap:3px; }
+
+  .pdf-btn {
+    display:inline-flex; align-items:center; gap:6px;
+    padding:6px 12px; border-radius:6px;
+    border:1px solid var(--section-color, var(--accent));
+    background:#fff; color:var(--section-color, var(--accent));
+    font-family:'DM Sans',sans-serif; font-size:0.77rem; font-weight:500;
+    text-decoration:none; cursor:pointer;
+    transition:background 0.14s, color 0.14s, transform 0.11s;
+    line-height:1.3;
+  }
+  .pdf-btn:hover { background:var(--section-color, var(--accent)); color:#fff; transform:translateY(-1px); }
+  .pdf-btn svg { flex-shrink:0; opacity:0.65; }
+  .pdf-btn:hover svg { opacity:1; }
+
+  /* No link state */
+  .pdf-btn.no-link {
+    border-style:dashed; opacity:0.55; cursor:default;
+  }
+  .pdf-btn.no-link:hover { background:#fff; color:var(--section-color, var(--accent)); transform:none; }
+
+  /* Edit row (hidden by default) */
+  .edit-row {
+    display:none;
+    align-items:center; gap:4px;
+  }
+  body.edit-mode .edit-row { display:flex; }
+
+  .edit-row input {
+    width:260px; padding:4px 8px;
+    border:1px solid var(--border); border-radius:5px;
+    font-family:'DM Sans',sans-serif; font-size:0.72rem;
+    color:var(--text); outline:none;
+    transition:border-color 0.15s;
+  }
+  .edit-row input:focus { border-color:var(--section-color, var(--accent)); }
+  .edit-row input::placeholder { color:#bbb; font-size:0.7rem; }
+
+  .paste-btn {
+    padding:4px 8px; border-radius:5px;
+    background:var(--section-color, var(--accent)); color:#fff;
+    border:none; font-family:'DM Sans',sans-serif; font-size:0.7rem;
+    font-weight:600; cursor:pointer; white-space:nowrap;
+    transition:opacity 0.15s;
+  }
+  .paste-btn:hover { opacity:0.85; }
+
+  /* Root chip edit */
+  .chip-edit-row {
+    display:none;
+    align-items:center; gap:4px;
+    margin-top:5px;
+  }
+  body.edit-mode .chip-edit-row { display:flex; }
+  .chip-edit-row input {
+    width:220px; padding:4px 8px;
+    border:1px solid rgba(255,255,255,0.4); border-radius:5px;
+    background:rgba(255,255,255,0.1);
+    font-family:'DM Sans',sans-serif; font-size:0.72rem; color:#fff; outline:none;
+  }
+  .chip-edit-row input::placeholder { color:rgba(255,255,255,0.4); }
+  .chip-paste-btn {
+    padding:4px 8px; border-radius:5px;
+    background:rgba(255,255,255,0.25); color:#fff;
+    border:1px solid rgba(255,255,255,0.35);
+    font-family:'DM Sans',sans-serif; font-size:0.7rem; font-weight:600;
+    cursor:pointer;
+  }
+
+  /* Search states */
+  .pdf-item.hidden { display:none; }
+  .section.all-hidden { display:none; }
+  .no-results { text-align:center; padding:60px 20px; color:var(--text-muted); font-size:0.88rem; }
+
+  @media(max-width:700px){
+    header { padding:16px 18px; flex-direction:column; gap:11px; align-items:flex-start; }
+    .search-bar { width:100%; }
+    main { padding:14px 14px 48px; }
+    .root-files { padding:9px 14px; }
+    .edit-banner { padding:10px 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>RxFiles Clinical Reference</h1>
+    <p>Drug comparison charts &amp; clinical resources</p>
+  </div>
+  <div class="header-right">
+    <div class="search-bar">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+      </svg>
+      <input type="text" id="searchInput" placeholder="Search all charts…" oninput="filterCards(this.value)">
+    </div>
+    <button class="edit-toggle" id="editToggle" onclick="toggleEditMode()">
+      ✏️ Edit Links
+    </button>
+  </div>
+</header>
+
+<!-- Root-level quick-access files -->
+<div class="root-files">
+  <div>
+    <a class="root-chip" id="chip-abbrev" href="#" target="_blank" onclick="return checkLink(this)">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      Abbreviation List
+    </a>
+    <div class="chip-edit-row">
+      <input type="text" id="input-chip-abbrev" placeholder="Paste OneDrive link…">
+      <button class="chip-paste-btn" onclick="saveChipLink('abbrev')">Save</button>
+    </div>
+  </div>
+  <div>
+    <a class="root-chip" id="chip-key" href="#" target="_blank" onclick="return checkLink(this)">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      KEY Symbols, Colours &amp; Pregnancy Categories
+    </a>
+    <div class="chip-edit-row">
+      <input type="text" id="input-chip-key" placeholder="Paste OneDrive link…">
+      <button class="chip-paste-btn" onclick="saveChipLink('key')">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit mode banner -->
+<div class="edit-banner" id="editBanner">
+  <span>✏️ <strong>Edit Mode:</strong> Paste a direct OneDrive link into each field, then click Save. Links are stored in your browser.</span>
+  <span class="saved-msg" id="savedMsg">✅ All links saved!</span>
+  <button class="save-all-btn" onclick="saveAll()">Save All &amp; Exit Edit Mode</button>
+</div>
+
+<main>
+<div id="noResults" class="no-results" style="display:none">No charts found matching your search.</div>
+
+<!-- CARDIOLOGY -->
+<div class="section open" data-section="cardiology" style="--section-color:var(--cardiology)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>❤️ Cardiology</h2><span class="count-badge">20</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-cardiology"></div></div>
+</div>
+
+<!-- DERMATOLOGY -->
+<div class="section open" data-section="dermatology" style="--section-color:var(--dermatology)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🩹 Dermatology</h2><span class="count-badge">4</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-dermatology"></div></div>
+</div>
+
+<!-- EAR NOSE THROAT -->
+<div class="section open" data-section="ent" style="--section-color:var(--ent)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>👂 Ear, Nose &amp; Throat</h2><span class="count-badge">3</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-ent"></div></div>
+</div>
+
+<!-- ELDERLY SENIORS -->
+<div class="section open" data-section="elderly" style="--section-color:var(--elderly)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🏥 Elderly &amp; Seniors</h2><span class="count-badge">1</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-elderly"></div></div>
+</div>
+
+<!-- ENDOCRINE & METABOLIC -->
+<div class="section open" data-section="endocrine" style="--section-color:var(--endocrine)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🔬 Endocrine &amp; Metabolic</h2><span class="count-badge">17</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body">
+    <div class="sub-label">General</div>
+    <div class="btn-grid" id="grid-endocrine-general"></div>
+    <div class="sub-label">Diabetes</div>
+    <div class="btn-grid" id="grid-diabetes"></div>
+  </div>
+</div>
+
+<!-- GASTROINTESTINAL -->
+<div class="section open" data-section="gi" style="--section-color:var(--gi)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🫃 Gastrointestinal</h2><span class="count-badge">7</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-gi"></div></div>
+</div>
+
+<!-- GENITOURINARY -->
+<div class="section open" data-section="gu" style="--section-color:var(--gu)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🫀 Genitourinary</h2><span class="count-badge">3</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-gu"></div></div>
+</div>
+
+<!-- INFECTIOUS DISEASE -->
+<div class="section open" data-section="infectious" style="--section-color:var(--infectious)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🦠 Infectious Disease</h2><span class="count-badge">19</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-infectious"></div></div>
+</div>
+
+<!-- MEN -->
+<div class="section open" data-section="men" style="--section-color:var(--men)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>👨 Men's Health</h2><span class="count-badge">3</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-men"></div></div>
+</div>
+
+<!-- MISCELLANEOUS -->
+<div class="section open" data-section="misc" style="--section-color:var(--misc)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>📋 Miscellaneous</h2><span class="count-badge">8</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-misc"></div></div>
+</div>
+
+<!-- NEUROLOGY -->
+<div class="section open" data-section="neurology" style="--section-color:var(--neurology)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🧠 Neurology</h2><span class="count-badge">9</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-neurology"></div></div>
+</div>
+
+<!-- PAIN -->
+<div class="section open" data-section="pain" style="--section-color:var(--pain)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>💊 Pain</h2><span class="count-badge">20</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-pain"></div></div>
+</div>
+
+<!-- PSYCHIATRY -->
+<div class="section open" data-section="psychiatry" style="--section-color:var(--psychiatry)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🧩 Psychiatry</h2><span class="count-badge">11</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-psychiatry"></div></div>
+</div>
+
+<!-- RESPIRATORY -->
+<div class="section open" data-section="respiratory" style="--section-color:var(--respiratory)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>🫁 Respiratory</h2><span class="count-badge">7</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-respiratory"></div></div>
+</div>
+
+<!-- SUBSTANCE USE DISORDER -->
+<div class="section open" data-section="substance" style="--section-color:var(--substance)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>💉 Substance Use Disorder</h2><span class="count-badge">4</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-substance"></div></div>
+</div>
+
+<!-- WOMEN OB GYNE -->
+<div class="section open" data-section="women" style="--section-color:var(--women)">
+  <div class="section-header" onclick="toggleSection(this)">
+    <div class="section-title"><h2>👩 Women's Health &amp; OB Gyne</h2><span class="count-badge">9</span></div>
+    <svg class="chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+  </div>
+  <div class="section-body"><div class="btn-grid" id="grid-women"></div></div>
+</div>
+
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// PDF DATA
+// ─────────────────────────────────────────────────────────────────────────────
+const data = {
+  cardiology: [
+    ".HTN Guidelines","ACE Inhibitors and ARBs","Angina","Antihypertensives Summary",
+    "Antiplatelets & Antithrombotic","Atrial Fibrillation Anticoagulation Comparisons",
+    "Atrial Fibrillation","Beta-Blockers","Calcium Channel Blockers CCBs",
+    "Cardiovascular Risk Assessments & Targets","Diuretics","Dual Antiplatelet & Triple Therapy",
+    "Heart Failure – Art of Optimizing HFrEF Medications","Heart Failure","Lipid Lowering Therapy",
+    "Perioperative Antithrombotics","Post-MI Pharmacotherapy","QT Prolongation & Torsades De Pointes",
+    "Warfarin Dosing Nomograms & Tips","Warfarin Management",
+  ],
+  dermatology: ["Acne","Head Lice and Scabies","Topical Corticosteroids","Warts"],
+  ent: ["Dry Eye Disease & Ocular Allergy","Glaucoma","Intranasal Corticosteroids"],
+  elderly: ["Older Adult Drug Considerations"],
+  "endocrine-general": [
+    "Hirsutism","Osteoporosis","Testosterone Replacement – Andropause",
+    "Thyroid Disorders","Weight Loss Agents with Colour Comparison",
+  ],
+  diabetes: [
+    "Anti-Hyperglycemic (Non-Insulin) Type 2 Diabetes Agents",
+    "Anti-Hyperglycemic Agents Comparison Table","Blood Glucose Meters ie Dexcom etc",
+    "Diabetes – CV & Renal Protection","Diabetes & The Kidneys",
+    "Gestational Diabetes & T2DM in Pregnancy","Glycemic Targets",
+    "Hypoglycemia & Sick Day Management","Insulin Drug Comparison Chart",
+    "Insulin Initiation, Titration & Follow-Up in T2DM","Insulin PEN Delivery Devices","T2DM Diabetes",
+  ],
+  gi: [
+    "Colonoscopy Preparation","Constipation","GERD & Peptic Ulcer Disease",
+    "Helicobacter Pylori","IBD, Crohn's & Ulcerative Colitis",
+    "Irritable Bowel Syndrome","Nausea and Vomiting Treatments",
+  ],
+  gu: ["Erectile Dysfunction","Sexual Function, Dysfunction","Urinary Incontinence"],
+  infectious: [
+    "Acute Otitis Media","Adult Vaccines","Antibiotics Overview Oral & IV","Antifungals",
+    "Beta-Lactam Allergies","Bronchitis","Common Infections – Cat/Dog Bites, Diab Foot, Skin Trauma…",
+    "Community Acquired Pneumonia","COVID-19 Prevention & Outpatient Treatment",
+    "Hepatitis B & Hepatitis C","HIV Pre-Exposure Prophylaxis (PrEP)",
+    "Human Immunodeficiency Virus (HIV)","Influenza Antivirals","Malaria Prophylaxis",
+    "Pharyngitis","Probiotics","Rhinosinusitis","Skin & Soft Tissue Infections","Urinary Tract Infections",
+  ],
+  men: ["Erectile Dysfunction","Sexual Function, Dysfunction","Testosterone Replacement – Andropause"],
+  misc: [
+    "Anemia Iron Management","Anemia of CKD – Erythropoietin-Stimulating Agents",
+    "Drug Interactions","Evidence-Based Medicine","Herbal Drug Interactions",
+    "Hyperphosphatemia in CKD","OTC – Cough & Cold, Allergy, Dermatitis & Vitamins","Palliative Care",
+  ],
+  neurology: [
+    "Anticholinergic Agents","Dementia","Essential Tremor & Restless Legs Syndrome",
+    "Migraine Prophylaxis Colour Comparison","Migraines","Multiple Sclerosis",
+    "Older Adult Drug Considerations","Parkinson's Disease","Seizures",
+  ],
+  pain: [
+    ".Acute Pain",".Acute, Subacute Low Back Pain",
+    ".Chronic Pain Colour Comparison & Medication Regimens",".Chronic Pain Overview",
+    ".Top Pain Clinical Pearls","Acute Pain Management for People on Chronic Opioids OAT",
+    "Cannabinoids","Chronic Pain – Assessment & Management Planning",
+    "Chronic Pain – Navigating Conversations about Pain Management",
+    "Common Analgesics & Co-Analgesics for Chronic Pain","Gout","Motivational Interviewing",
+    "NSAID including COXIB Analgesics","Opioid Analgesics","Opioid Tapering",
+    "Pain – Special Populations & Circumstances","Pediatric Pain","Prescribing Opioids Safely",
+    "Rheumatoid Arthritis","Take Home Naloxone",
+  ],
+  psychiatry: [
+    "Anxiety","Attention Deficit Hyperactivity Disorder (ADHD)","Benzodiazepines",
+    "Bipolar Disorder – Overview & Mood Stabilizers","Bipolar Disorder Overview & Mood Stabilizers",
+    "Depression with Colour Comparison","Depression, Anxiety in Children & Adolescents",
+    "Hypersexuality","Psychotic Disorders – Overview & Antipsychotics",
+    "Sleep Disorders – Overview & Sedatives","Treatment-Resistant Depression",
+  ],
+  respiratory: [
+    "Asthma with Colour Comparison","Chronic Obstructive Pulmonary Disease (COPD)",
+    "Cystic Fibrosis","Inhalers","OTC – Cough & Cold, Allergy, Dermatitis & Vitamins",
+    "Smoking Cessation","Solid Organ Transplant",
+  ],
+  substance: [
+    "Alcohol Use Disorder","Opioid Use Disorder with Colour Comparison",
+    "Stimulant Use Disorder","Substance Use Disorder Overview",
+  ],
+  women: [
+    "Abnormal Uterine Bleeding","Contraception Birth Control Colour Comparison Chart",
+    "Gestational Diabetes & T2DM in Pregnancy","Hirsutism","Menopause HRT Safety & Efficacy",
+    "Menopause","Osteoporosis","Pregnancy","Urinary Incontinence",
+  ],
+};
+
+const BAKED_LINKS = {
+  "pain": {
+    "Acute Pain Management for People on Chronic Opioids OAT": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB5nFxO0zsmT7YgAwh73f8XASriwjjKSh8CP18u-ykBkgw?e=8sZd4D",
+    "Chronic Pain \u2013 Assessment & Management Planning": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBmYIQWRrjrRar0LWOXJm3bAQFbHFCdbPI6uESyp5DSSwk?e=HxvydD",
+    ".Acute Pain": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCHedJZkDCKSrgoP70qCP2NAVJnqumRBsZ79p-Z4YFPdA4?e=UkoQ3O",
+    ".Top Pain Clinical Pearls": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBVoJmEqzabRaCmWTt0rbMkAQUpOofDJlUtkFRHE2a6Gwg?e=XolhkF",
+    "Motivational Interviewing": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDFcnW91mq4RqpMr_3HJBDlASUovKljfsWAdFO2vs8XzqU?e=AbmdFv",
+    "Opioid Analgesics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAI8IQUUz9mTowg2mr8Z4U9AV2ItixdLg7dXmTWSqD44Zw?e=PgzAOa",
+    "NSAID including COXIB Analgesics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC4P1pGb8YgQb_4-SxdCCQ0AdkYXMHkSXGVxl-UzSTj2Vw?e=MzcIJE",
+    ".Acute, Subacute Low Back Pain": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDKjjjzV_e2Qp2L-9A6tsmcAWtu3-zNbdABvMJWQhf1Vws?e=hYp5XE",
+    "Cannabinoids": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAiqgOu5bSsS6pGaXfQxNXXAVYb_-F4wWD7eKHai5yX0p8?e=ECzrZt",
+    "Chronic Pain \u2013 Navigating Conversations about Pain Management": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA1liIvcYspSoxrMkJO5gkDAfbF1JV3q6lgMO12k-U1JhI?e=5gkFOr",
+    "Pediatric Pain": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBsEIcGJwbuQIly8zR5X4HZAUKg0nFzKHNFFq16lGnNu4w?e=Xr1M4Y",
+    "Common Analgesics & Co-Analgesics for Chronic Pain": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBeJlDFgC4yRY7AyS2Cug5SAVcvhqu8kscanWdrLCG4A2g?e=kT3HaH",
+    "Opioid Tapering": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBCvE9N8KQPTZuOTxMES3zEAaDwaIhcIhZCDq9MuWBrFNU?e=yboT2S",
+    "Pain \u2013 Special Populations & Circumstances": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDEjazLkxlwS6HBN6Khb2DdAdJr0l0Nj10JbFEVJ29txEk?e=sfieVN",
+    ".Chronic Pain Colour Comparison & Medication Regimens": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDNLypzXSZKRaomtWdYY2ZFAVBAVPphgk5ODtTGsnvWKlE?e=YKqwDU",
+    "Rheumatoid Arthritis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQATtL8MCebeQpx_DuFYwqq6Ad2v1hCMkF9YVkoUQZ23EBk?e=x7fYqD",
+    "Prescribing Opioids Safely": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBhUD9gW6LvQbMRFPaEDDJ7AW3QrqjI2mdRkiu0ZM-S078?e=lgJ2KI",
+    "Gout": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCIjq1x1XerRo8JVeJis-JJAawirJxLlumhE5O3dhXcnos?e=n063mD",
+    ".Chronic Pain Overview": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAbajMN7QNdTIq8Zc9AU855AY5q9EDQdxePlku0NvKBnLU?e=wJZiSb",
+    "Take Home Naloxone": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC-F0X-VrtST4j1lzv0_FXcAYdq8sF84i-mqOtLe4mbQvM?e=zqDGg5",
+  },
+  "substance": {
+    "Opioid Use Disorder with Colour Comparison": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC-Sk0dm_oiQYTs47iCiwK3Aa1p9n7a6NUd3kQHLR2020w?e=rw94eP",
+    "Stimulant Use Disorder": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDZpv1efFgXQZI2FI3CKrCkATCx3e_D419unYYtPWuqI8A?e=7emAUU",
+    "Alcohol Use Disorder": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA0wc9ZEouaRLLamkQJ1NEvAQW15fB4k_QsR1TR9hW4xpA?e=WT4qig",
+    "Substance Use Disorder Overview": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCUX0ymCSbETpmYN97slRcoAc-4PvkjJVdu5p7uJkvtgPg?e=cYAdtQ",
+  },
+  "psychiatry": {
+    "Treatment-Resistant Depression": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDRGtLLKSPUR4U1Atwkc8x2AdqBfzOLTED9R6jE3Dqai9E?e=moIBmB",
+    "Depression, Anxiety in Children & Adolescents": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC5hb9af-XdQ5M40seleFYKAS51jXFuP9_EcI_aNdXCCmI?e=eFCXew",
+    "Sleep Disorders \u2013 Overview & Sedatives": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB-W2RjCnU9TrFYe-zMPSmkAawG8WTRkGvE6wX_X9LoK00?e=pKk74n",
+    "Benzodiazepines": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAUhixCnZlSR7L2hjiezTlhARk9sdvVL4HAZj13sWmdAok?e=6DlsPA",
+    "Depression with Colour Comparison": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDJ4xAc9iilQoncDvh85zeKAbfQY5qfN6Wk0FmZL9NJE_c?e=LdnHBc",
+    "Anxiety": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAPjQkwpLBYRqc0xVTEnjfaAYno5Zce4NkeDlNpFsZkvRQ?e=fio8X4",
+    "Psychotic Disorders \u2013 Overview & Antipsychotics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCF0_NA-mSRQ5tGZfPPrj7FAbdVWfZNk-zVAurLF6KLKR4?e=eMz2xc",
+    "Bipolar Disorder Overview & Mood Stabilizers": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBK66IXYWOSR5QlW2d5fu-fAVKMBPFKCRebjXaM0znpC0s?e=OP0Dsn",
+    "Bipolar Disorder \u2013 Overview & Mood Stabilizers": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBK66IXYWOSR5QlW2d5fu-fAVKMBPFKCRebjXaM0znpC0s?e=OP0Dsn",
+    "Hypersexuality": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAdsqu9biLsTYjcGB4qrMt-AcPnJLctmsSS0QE_8lA1AB8?e=olZX91",
+    "Attention Deficit Hyperactivity Disorder (ADHD)": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDQjvwmNIMlRpGpaAtghDtDAU06nkG5Y26xOlikXegR5Qk?e=KzYiPi",
+  },
+  "misc": {
+    "OTC \u2013 Cough & Cold, Allergy, Dermatitis & Vitamins": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC7HTK6w0g6TY21KzVgXBavAR769BGf1fkyOBlhBIpRFdE?e=Z5BWfl",
+    "Herbal Drug Interactions": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDtzrTfN4-SQLjSsgb9pr4MARwoD0b53-_DTprjLDdMCI4?e=X7Wkz1",
+    "Palliative Care": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB8_ptFZuaoQIlNve5HfshgAcyJGVJRi-zckzRGOJuzYW8?e=AbZL1t",
+    "Hyperphosphatemia in CKD": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQALJZwoGS0kS4B7WCIWvZA3AdGwumDtOopUSl4JCu9k4n8?e=2gwmpe",
+    "Evidence-Based Medicine": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDzPkVR3GjPT5CYgr0eXFuDAfIZIX9CzN39-fiHAFC_nqk?e=DuN5eR",
+    "Anemia of CKD \u2013 Erythropoietin-Stimulating Agents": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDtxJqk5pDQT7SxJg4sV7ghARlTJfBLzUbxtDoeKpu71OA?e=UWqs9Y",
+    "Drug Interactions": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCnqeNNKkjGSrzkhOCkuFlGAdFPIWtZn9DOQM1C7oP2eXE?e=r10aFP",
+    "Anemia Iron Management": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBazPJxhH96TqhrfqwTqMjDARre_5EVgslkwNqZHRz-LuI?e=u8lrVA",
+  },
+  "infectious": {
+    "Probiotics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDPw5AlvNoIS4Dl2uzsPAUAAWOnyB0p2UM9RGjAfIpwpBY?e=gifacF",
+    "Community Acquired Pneumonia": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAKyJVhJtyAT6i5V1ycViR9AaZ_dNRYaBB9P2SrlowE14k?e=UW98XE",
+    "Rhinosinusitis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBqH4tMnUoOT5ylryDZd4rSAUa7Sz-6ECZhZA-rc6r7o1g?e=5KeSdG",
+    "Skin & Soft Tissue Infections": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDJbrytvkN6RKa0YsyKFFOyAUvIfwvtfxfVZuoOtmuxNYE?e=WrjTHs",
+    "Antibiotics Overview Oral & IV": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCrR4t-GxxrSrsKpVqTsoTBAS0vFanjHt2dymxMq75MMeM?e=EV5fus",
+    "Human Immunodeficiency Virus (HIV)": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDMtiW5UiOKSYDydfaU5y7ZAcHJ0KcV0EkqD8GG-fVmIas?e=dX6fMD",
+    "Influenza Antivirals": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDO1cBvQDQLRa2A3-yyvoNXAcHlbD6R61333fTTukCQsBs?e=HPsio8",
+    "Hepatitis B & Hepatitis C": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCg1wmiT0FmQrC8nHUwEqfxAXcVeKHKy_eBGgHrQzk4V5c?e=ZsRLlx",
+    "Acute Otitis Media": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBWsWNrsJe7S6o5NE8eb7EXATCbCZqxLSWCJb3zN6OhS6k?e=kcTWx6",
+    "Malaria Prophylaxis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBI2-9qvs5zQYkfyzg2CSUIAed4-KBhnwgj6sLGTbTwots?e=XKdpSh",
+    "Urinary Tract Infections": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDIul631M-LQLyViMwxymYaAdwlyZ_Gy3N_XNoFwppLjIQ?e=kHqyVv",
+    "COVID-19 Prevention & Outpatient Treatment": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDP76-khXQGSLOhA7e6nkU1AXJ6uHQbu8V_H4qQ6cEtBgw?e=cGzZFc",
+    "Pharyngitis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDoo9LqujANSqQsvXziZ_psAXUxBnp3FKdp5qDY58o2GzA?e=Yx2Prh",
+    "Antifungals": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDZZlmIQOTYS7ghBf4GR3aVASlNvE2BPlFMaKDzs5VSFsI?e=9dO2bu",
+    "Beta-Lactam Allergies": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDWyBATJYNxRbsVNy5ouF2qAVTvSJrsn8VUyL-ZWTJ8x2A?e=bcLVy3",
+    "Common Infections \u2013 Cat/Dog Bites, Diab Foot, Skin Trauma\u2026": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBXzdqxHw7yRrycM3Zeck3nARfCStlmPXXQr4_YFD1Z0Oo?e=92ba0h",
+    "HIV Pre-Exposure Prophylaxis (PrEP)": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBzaZPJqc7gTZ_9fEOxDz2YAUyzKwvLlmLP4ibTCQ5pdW8?e=ZHjdL7",
+    "Adult Vaccines": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQABiv2ZcS6CQpfi8ufDb5KlAbFpEf2a6TSwKzkjEVcCEi4?e=F8mTmi",
+    "Bronchitis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDBKT04kR5yTbGqK-XbBFfYAeeY0NynExDW2yxp2g5Bjvw?e=LYhRyo",
+  },
+  "gi": {
+    "Helicobacter Pylori": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA9QRhEnBp4QruJq0Qgz51tAXFT3RHDRuB3k_GkH4_0KIk?e=MummvR",
+    "GERD & Peptic Ulcer Disease": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBcNlBHfng0SIGEZ6XTuBVYAYmKHeVa03iiCTDJNFwXxj4?e=zJVxgz",
+    "IBD, Crohn's & Ulcerative Colitis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB8TL1Mh4wCR7H-l8zzSUVfASwwMjSNB7pYOr_mHDBxwlQ?e=u9StFc",
+    "Nausea and Vomiting Treatments": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBlS89ARuQfQ5BNpT3yosQJAQM32NfR0sd2k6zTbcPQ5Bs?e=QSPwco",
+    "Irritable Bowel Syndrome": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDc8Hj6ZdX8RJ37kURumOGjAQAB3erNjoYCUdhNAhwcCpI?e=KARvur",
+    "Constipation": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDXXv-xaFI0QpQqv-6f3G8PAYb1NMEoGtJt6p7eiB6dKrg?e=fMqBWd",
+    "Colonoscopy Preparation": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCGPYPZSoCOSbseRmol-omEASa8L2RH5w1jzN8hlSb1-rI?e=ofvmjX",
+  },
+  "gu": {
+    "Erectile Dysfunction": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCu4UiUmP6OSovl2XSdCXUOAWRHVzf0KobUjgfPjTn48JE?e=cHy69C",
+    "Sexual Function, Dysfunction": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQApTDPvGSafQ4RlVg1pE3fmAaSNUAiqmFhoKYfo3WUM5XI?e=b1MMIY",
+    "Urinary Incontinence": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDUJL7koTl0ToFmtAxIikSvAXUHmci3b9Av2fXC81uvkxM?e=ufQogG",
+  },
+  "women": {
+    "Abnormal Uterine Bleeding": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCkdyheshE4Q7RkqVyIpvBBAR9qDZAImB9wPl0xQu9pKqI?e=ck3OGl",
+    "Hirsutism": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBuOm_kC0cMQKqovyKLEhhHARFIF35oUrJ2LR_2I28B7gA?e=9pzLZC",
+    "Osteoporosis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB85ILmFejrSZ4GkyHK0qrwAQ0Wni1T8oIHsRCEcISq-nc?e=aU95ti",
+    "Menopause": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAnpagVg7AxSICiuZ2ov1OFAbT-E6RU_cwWdjFbOTAT3sI?e=FoEMZY",
+    "Menopause HRT Safety & Efficacy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDh-tg1yZveTIBKJzjrKA94AcwCY1bwQDwMZYeHsJwp6wI?e=MGt0r0",
+    "Gestational Diabetes & T2DM in Pregnancy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB59j0fnbbWS6HVu7bmGHwDAWQ2-6audk07rEaBptLpSHY?e=Nt3Gi7",
+    "Pregnancy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC8ifkj0zLpQLl6wMSKio7AARVNXghk4BLW6OgBYayoORc?e=HA5QpX",
+    "Contraception Birth Control Colour Comparison Chart": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAP3yqra6rxT73G6ObZy_WfAS97hn-_PPQ7IVh_EFJ7ltg?e=OLTAA9",
+    "Urinary Incontinence": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA5qsbGeQOKRo8LKIO3AcV2AcWsQ9IgjgHMv5wb3ZIdXR4?e=zNG3O2",
+  },
+  "cardiology": {
+    "Atrial Fibrillation": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQD_qpy8YeAVQYDeKQOjBq6oAf6VdaAMg3CU6FJIsVwlctY?e=k0XWca",
+    "ACE Inhibitors and ARBs": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAFWhUHNwZnS7N3wvkrPE6mAZ4IUFMHfQW2xTUSBptzsXo?e=YuAfum",
+    "Perioperative Antithrombotics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAvjZ9et21nT6UiYihYWwt9ASkzoreyTJNMg13i0anYBFg?e=dRRAo0",
+    "Beta-Blockers": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA6GMzJADDUTKcRzT_03sa5Aav-YNqomBU-uZSui2kDXe4?e=4PXxMk",
+    "Warfarin Dosing Nomograms & Tips": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBbaEoeSuuRRbZ1THo_-qWwAUmHQCD8V1A3RwJwAjP-QHk?e=cAqSy3",
+    "Angina": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDY4Gr1RRvcQ45GcUfL710HAX7M5iR-EBUEX5x-LOQ0ypg?e=IDZc1p",
+    "Lipid Lowering Therapy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA2DHyWVbtcSZU4E2s5bWxJASuijKrIRILiHU2hEisgqyA?e=odgMvC",
+    "Antiplatelets & Antithrombotic": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBACYiy7wpNSrnXHuIR0HFIAce7q7X0TJqqys-BbwQeUCA?e=oQmff0",
+    "Post-MI Pharmacotherapy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBwRy_VxTxFTrgBPFEY7YxtAQARFCWYPlnt44A8q4owcY0?e=gPUGQ0",
+    "Heart Failure \u2013 Art of Optimizing HFrEF Medications": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDmYI6PfIWZSpyENE3mjAI1AV9Xi3IohThBU5uwqZ_CsrY?e=vlDxRD",
+    "Cardiovascular Risk Assessments & Targets": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDmYI6PfIWZSpyENE3mjAI1AV9Xi3IohThBU5uwqZ_CsrY?e=vlDxRD",
+    "Antihypertensives Summary": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCk2Az7xX2nSZNxzPM_nk7mAY1oQGLwdBDUTrsb7lP7wpY?e=1UrED8",
+    "Heart Failure": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDmuELSKbmpTbY3qSjFf6ORAfgQjIw6C8xHgFaThW7ZrNQ?e=GU1Ici",
+    "Warfarin Management": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDRMLp3rqD-Q6ZWuy73V-mAAQWtJn0kUfOWj4COinDuejs?e=F4iKuZ",
+    ".HTN Guidelines": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBqoxFR2fEET6OosXJu0qRoAVY4yfAt3VohsT3UMLWeVJE?e=11Wmtj",
+    "QT Prolongation & Torsades De Pointes": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDHyd7p05JOQ4fGY1rwqeEiAZtrYspsjAH__sYg10Q06eE?e=aYDBd0",
+    "Atrial Fibrillation Anticoagulation Comparisons": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCz9WceVDJXSYdcHSxDqd4SAYIJCKfjZel_Ez26rPiebeI?e=MJKuiU",
+    "Dual Antiplatelet & Triple Therapy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCdZ8jIHcKrQYg6PyWZptCUAUozDK2rlOVkERSqc5waRgo?e=VKT7eH",
+    "Diuretics": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA2hVRQfSzpSZcQ-BjC8zoMAV3zqdV5fAFRDsihcy2QHKg?e=T5IzFF",
+    "Calcium Channel Blockers CCBs": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDfAmhshOSlRoI2oT4W2_KfAWxld0CZ2llFu7Epn6fGoho?e=GddCkn",
+  },
+  "neurology": {
+    "Older Adult Drug Considerations": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBMLaoelwKxT6LU8ceQVyJrAQlcfcmHpoh4znXYGBzKk9E?e=C9MbsF",
+    "Essential Tremor & Restless Legs Syndrome": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAJMgOatnw3TIxyokATTKrLAVs-kGDQEbaL8zaszZzqGD0?e=aoDOsB",
+    "Seizures": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQD2S_fpAd8dRbVQa2NkXe69AaW23fbX8rFQHXj4GRvRScc?e=QXA5LX",
+    "Parkinson's Disease": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCVhKYVdVKeSIPwMJ-REImZAUapdG6QFsC00BjaN_w1ZF0?e=j378gj",
+    "Migraines": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQD2osU55NtIQYW6nXqUQySbAcQs20VcJz_WtFVgPyr6wuc?e=JB0QKL",
+    "Anticholinergic Agents": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDu6W5yeru2RJwVO-3cf2pGAUrQvfgVQ2JSZgk_ZK-KFFE?e=CYUidJ",
+    "Multiple Sclerosis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAisDqikR_RSqH_A9WSrqIgAV2tC5YalX1HNlKWbBVozX0?e=77yZgf",
+    "Migraine Prophylaxis Colour Comparison": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDFOC1xfmuFR7uXZy2lOXSTAWFIn7uhL9q8JEtJ0BLss4o?e=uHwkLA",
+    "Dementia": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQD_BRa2Ul6XT7vcTzcrhZDcAXaaqI9S_MzwwnTb9OiyHmw?e=24MnBs",
+  },
+  "diabetes": {
+    "Diabetes & The Kidneys": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAPsJ_tOSOWSKRb5_Q5fhBWAWQK9b89QhK8Umsx0OqUYKM?e=VbnURF",
+    "Glycemic Targets": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCRCeUU8uBWRKBqjoI5aR4vARHViyTQEuwi843a7fNdVQM?e=igzzsd",
+    "Insulin Initiation, Titration & Follow-Up in T2DM": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB0SLGMpzdAQIl3Ues0ms5vAY9aTirZc8KCNZdQqv70MmU?e=bjKkbX",
+    "Diabetes \u2013 CV & Renal Protection": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCX9wwIovLORaTJvdyQqFpfAVBrhRDWbX_fCUqy2kp-8iY?e=UVEtYO",
+    "Hypoglycemia & Sick Day Management": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBn500ha9CNRJc4Dvk-x9LyAW_leESFzFidG0rcss05WQs?e=XiiaER",
+    "T2DM Diabetes": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAC9_y31ncfSIg2SyMwLvY1ATn3_gqm-pPUqEm_xLWcj2I?e=duJXYk",
+    "Insulin PEN Delivery Devices": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAJZGWD1cQQS7s9SlKaNDqOASoHzHDqtHw5dRJdaZ6d7gw?e=vvKFVZ",
+    "Blood Glucose Meters ie Dexcom etc": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA26tgYA3vDTYq_GU01eoNUAVQHntxa4ravRrJ6oh6uCqQ?e=gxIcgH",
+    "Insulin Drug Comparison Chart": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAsNOFg5yC5TrUcx06f1lOPAWrngaxgNI_ijh3RNl0fEis?e=ar4pF4",
+    "Gestational Diabetes & T2DM in Pregnancy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAjGg3g7v4wSIQinzD0O_7hAd_e6dZprWpMz9A0LJA73Zk?e=mBucTh",
+    "Anti-Hyperglycemic (Non-Insulin) Type 2 Diabetes Agents": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDZERp3v4qiQLQE5_9ZHXw7AS7uOIsi9LUgJKrhLvdg9Gg?e=uwH9cW",
+    "Anti-Hyperglycemic Agents Comparison Table": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBrfM8Cw0O6Sau89vjmqHCjASuFOCdnQ50u_VkCTeSJ_F8?e=y1hXdz",
+  },
+  "dermatology": {
+    "Topical Corticosteroids": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQALIpjOweXtTIhRTiOB9VtQAfstnvFmd-bdhxUvAuGAbJA?e=YROdx6",
+    "Warts": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBBurvGoaqxSrBr17liOwZmAbeQby3Qcu-62yXV3gQI1TY?e=oXJDK8",
+    "Acne": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCbGrT8n91ITKl0b_8JRfNHARx43cV_4QwOrIsGEYv6ZgI?e=RKJcGf",
+    "Head Lice and Scabies": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBINVMRF6CKTL2wckIl4vq-ATjUJ2W8Nmus3xYASw050JE?e=ENnCb5",
+  },
+  "respiratory": {
+    "Cystic Fibrosis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBMS3rfXX1cR6H_T6512MxCASgoxYqxmDGdcuJ_EK_vJn0?e=KWFllE",
+    "Inhalers": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBQX1RXaKbaT7Q9dvQ2sloQAcj_RVMlbv2_5lrN8RwHnOc?e=rB062N",
+    "Asthma with Colour Comparison": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDJqFwQbAPkR6EVTthsB-K1AV4agrGka9rX3jb8g_SENf4?e=K9pD0J",
+    "Smoking Cessation": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQAro3OC0I2XRL6dgFU9_qQEAVpHvBD434QtiiPUMpnBStY?e=8GDqEp",
+    "OTC \u2013 Cough & Cold, Allergy, Dermatitis & Vitamins": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQC7HTK6w0g6TY21KzVgXBavAR769BGf1fkyOBlhBIpRFdE?e=VG8rai",
+    "Solid Organ Transplant": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDj4qAQvh3zTLkz3xuiFGJpATQqROcZXmAutAj5xG7j69Y?e=8eFpnq",
+    "Chronic Obstructive Pulmonary Disease (COPD)": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCFzE4uP4ZBSqEef3YTQIh1AVL0Ob_uNuLNXrIBaK3rMd0?e=Esln6U",
+  },
+  "men": {
+    "Testosterone Replacement \u2013 Andropause": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA704o0fF29QpbfsTCY5gZKAawkUzPj7HG2auYb5Rv97CE?e=JTC7aC",
+    "Sexual Function, Dysfunction": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCdRMk-Ck6QS5BZp5hi9ii3AcYnaL_rZH9CuEe785PgmX0?e=coCt6f",
+    "Erectile Dysfunction": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB8NdGMeUFTQ42xgBiOrsq4AdTg2S2scKofzjDGgLAx1rg?e=BPkydq",
+  },
+  "endocrine-general": {
+    "Osteoporosis": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB9KnkPRjglQLzQ_SEIqCV7Aa8LuqgCKOCdHziQ-rYdGhI?e=Kk4xmV",
+    "Weight Loss Agents with Colour Comparison": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBh8PIhYAvNR6AawUr43f_EAey6ctOcf-OjqolqyygKLtM?e=Apm5mF",
+    "Thyroid Disorders": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBMIaVBxodDRqOdEv0KRvd_AXDtVsFKF5yMXpfUArwHjnw?e=HtSUC2",
+    "Testosterone Replacement \u2013 Andropause": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQARTiIlM-zGQI3mTR9hhyZDAb8bxFm86H40nqqyuUQ9WcY?e=racfkS",
+    "Hirsutism": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDNOJGiPAjITai2eUXnoNAQAQsN1xELZuBP4afCoShsnlI?e=Vnorar",
+  },
+  "elderly": {
+    "Older Adult Drug Considerations": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQA8CWWHsY9AToo9lNdv6YJkAWQIZEdhiaFH1-hj-hWJimw?e=nYgKPv",
+  },
+  "ent": {
+    "Glaucoma": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQDv5WdGkuGsQrLbCslRHbMQAeeVsudmS0ir8tsdzqCECYQ?e=cg0CNj",
+    "Dry Eye Disease & Ocular Allergy": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBkpGPlgh__SK3-5pxUoNwqAUW7RsIdjnbVJumgyhcML2o?e=EydmwP",
+    "Intranasal Corticosteroids": "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQB46cCZMrjNTr0j0pgdK6WTAW_vU34mw4UmKR8ixVzCT6s?e=DuazRR",
+  },
+};
+const BAKED_CHIPS = { abbrev: "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQBRqUFOsKmERaDxecFMQzTJAcCpko80Edwh4qx0PywkpQ4?e=ECo95T", key: "https://1drv.ms/b/c/b4801d20a3b3c3c9/IQCslqKojKmRRIpXkUon1R4VAToXRP61lyGpmbvNYvLKCaQ?e=OUQqHL" };
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Storage key helpers
+// ─────────────────────────────────────────────────────────────────────────────
+const storageKey = (section, title) => `rxfiles::${section}::${title}`;
+const chipKey    = id => `rxfiles::chip::${id}`;
+
+function getLink(section, title) {
+  try {
+    return localStorage.getItem(storageKey(section, title))
+      || (BAKED_LINKS[section] && BAKED_LINKS[section][title]) || '';
+  } catch(e) {
+    return (BAKED_LINKS[section] && BAKED_LINKS[section][title]) || '';
+  }
+}
+function setLink(section, title, url) {
+  try { localStorage.setItem(storageKey(section, title), url); } catch(e) {}
+}
+function getChip(id) {
+  try {
+    return localStorage.getItem(chipKey(id)) || BAKED_CHIPS[id] || '';
+  } catch(e) {
+    return BAKED_CHIPS[id] || '';
+  }
+}
+function setChip(id, url) {
+  try { localStorage.setItem(chipKey(id), url); } catch(e) {}
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Build buttons
+// ─────────────────────────────────────────────────────────────────────────────
+const fileIcon = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+
+function buildButtons() {
+  Object.entries(data).forEach(([section, titles]) => {
+    const grid = document.getElementById('grid-' + section);
+    if (!grid) return;
+    grid.innerHTML = '';
+    titles.forEach(title => {
+      const savedUrl = getLink(section, title);
+
+      // Wrapper
+      const item = document.createElement('div');
+      item.className = 'pdf-item';
+      item.dataset.title = title.toLowerCase();
+      item.dataset.section = section;
+
+      // Button
+      const a = document.createElement('a');
+      a.className = 'pdf-btn' + (savedUrl ? '' : ' no-link');
+      a.href = savedUrl || '#';
+      a.target = savedUrl ? '_blank' : '_self';
+      a.innerHTML = fileIcon + title;
+      if (!savedUrl) {
+        a.onclick = e => { if (!document.body.classList.contains('edit-mode')) e.preventDefault(); };
+      }
+
+      // Edit row
+      const row = document.createElement('div');
+      row.className = 'edit-row';
+
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = savedUrl;
+      inp.placeholder = 'Paste OneDrive link…';
+      inp.addEventListener('keydown', e => { if (e.key === 'Enter') saveLink(section, title, inp, a); });
+
+      const btn = document.createElement('button');
+      btn.className = 'paste-btn';
+      btn.textContent = 'Save';
+      btn.onclick = () => saveLink(section, title, inp, a);
+
+      row.appendChild(inp);
+      row.appendChild(btn);
+      item.appendChild(a);
+      item.appendChild(row);
+      grid.appendChild(item);
+    });
+  });
+
+  // Restore chip links
+  ['abbrev','key'].forEach(id => {
+    const url = getChip(id);
+    const chip = document.getElementById('chip-' + id);
+    const inp  = document.getElementById('input-chip-' + id);
+    if (url && chip) { chip.href = url; }
+    if (url && inp)  { inp.value = url; }
+  });
+}
+
+function saveLink(section, title, inp, anchor) {
+  const url = inp.value.trim();
+  if (!url) return;
+  setLink(section, title, url);
+  anchor.href = url;
+  anchor.target = '_blank';
+  anchor.classList.remove('no-link');
+  anchor.onclick = null;
+  inp.style.borderColor = '#27ae60';
+  setTimeout(() => inp.style.borderColor = '', 1200);
+}
+
+function saveChipLink(id) {
+  const inp = document.getElementById('input-chip-' + id);
+  const chip = document.getElementById('chip-' + id);
+  const url = inp.value.trim();
+  if (!url || !chip) return;
+  setChip(id, url);
+  chip.href = url;
+  inp.style.borderColor = 'rgba(255,255,255,0.8)';
+  setTimeout(() => inp.style.borderColor = '', 1200);
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Edit mode
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleEditMode() {
+  const isEdit = document.body.classList.toggle('edit-mode');
+  document.getElementById('editToggle').classList.toggle('active', isEdit);
+  document.getElementById('editToggle').textContent = isEdit ? '✅ Done Editing' : '✏️ Edit Links';
+  document.getElementById('editBanner').classList.toggle('visible', isEdit);
+  // open all sections in edit mode so nothing is hidden
+  if (isEdit) {
+    document.querySelectorAll('.section').forEach(s => s.classList.add('open'));
+  }
+}
+
+function saveAll() {
+  // Save any inputs that have values
+  document.querySelectorAll('.edit-row').forEach(row => {
+    const inp = row.querySelector('input');
+    const anchor = row.previousElementSibling;
+    if (inp && inp.value.trim() && anchor) {
+      const item = row.closest('.pdf-item');
+      // find section + title from grid parent
+      const grid = item.parentElement;
+      const section = Object.keys(data).find(k => document.getElementById('grid-' + k) === grid);
+      const title = item.dataset.title;
+      if (section) {
+        // find actual title (case-sensitive)
+        const realTitle = data[section].find(t => t.toLowerCase() === title);
+        if (realTitle) saveLink(section, realTitle, inp, anchor);
+      }
+    }
+  });
+  ['abbrev','key'].forEach(id => saveChipLink(id));
+
+  const msg = document.getElementById('savedMsg');
+  msg.style.display = 'inline';
+  setTimeout(() => {
+    msg.style.display = 'none';
+    toggleEditMode();
+  }, 1200);
+}
+
+function checkLink(el) {
+  if (el.getAttribute('href') === '#') { return false; }
+  return true;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Toggle sections
+// ─────────────────────────────────────────────────────────────────────────────
+function toggleSection(header) {
+  header.closest('.section').classList.toggle('open');
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Search
+// ─────────────────────────────────────────────────────────────────────────────
+function filterCards(query) {
+  const q = query.toLowerCase().trim();
+  let anyVisible = false;
+  document.querySelectorAll('.section[data-section]').forEach(section => {
+    const items = section.querySelectorAll('.pdf-item');
+    let hit = false;
+    items.forEach(item => {
+      const match = !q || item.dataset.title.includes(q);
+      item.classList.toggle('hidden', !match);
+      if (match) hit = true;
+    });
+    section.classList.toggle('all-hidden', !hit);
+    if (hit) { anyVisible = true; if (q) section.classList.add('open'); }
+  });
+  document.getElementById('noResults').style.display = anyVisible ? 'none' : 'block';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Init
+// ─────────────────────────────────────────────────────────────────────────────
+buildButtons();
+</script>
+</body>
+</html>
